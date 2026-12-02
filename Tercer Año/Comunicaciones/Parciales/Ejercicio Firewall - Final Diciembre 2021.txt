@@ -1,0 +1,52 @@
+#Definiciones
+I=/sbin/iptables
+SRV=10.0.2.0/24
+WWW=10.0.2.1
+LAN=10.0.4.0/24
+PCADMIN=10.0.4.4
+VISIT=192.168.10.0/24
+IPNETLAN=200.45.10.1
+IPNETVISIT=200.45.10.2
+ISRV=eth0
+ILAN=eth1
+IVISIT=eth2
+INET=eth3
+
+#Limpiamos tablas y reglas por omisión
+$I -F 
+$I -F -t nat
+$I -P FORWARD DROP
+
+#Descartamos cosas extrañas y aceptamos conexiones ya establecidas
+$I -A FORWARD -m state --state INVALID -j DROP
+$I -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+#Regla 1.
+#Aceptamos los accesos a DNS o HTTP/S al servidor 10.0.2.1provenientes de internet.
+#Las estaciones de trabajo no tienen por que tener acceso a los servidores.
+$I -A FORWARD -i $INET -d $WWW -o $ISRV -p tcp -m multiport --dports 53,80,443 -j ACCEPT
+$I -A FORWARD -i $INET -d $WWW -o $ISRV -p udp --dport 53 -j ACCEPT
+#Si el acceso viene de Internet necesitamos NATEAR
+$I -t nat -A PREROUTING -i $INET -d $IPNETVISIT -p tcp -m multiport --dports 53,80,443 -j DNAT --to-destination $WWW
+$I -t nat -A PREROUTING -i $INET -d $IPNETVISIT -p udp --dport 53 -j DNAT --to-destination $WWW
+
+#Regla 2.
+#No aceptamos las conexiones que salen de los servidores.
+$I -A FORWARD -i $ISRV -j REJECT
+
+#Regla 3.
+#El admin puede entran a la red de servidores por ssh
+$I -A FORWARD -s $PCADMIN -i $ILAN -o $ISRV -p tcp --dport 22 -j ACCEPT
+
+#Regla 4.
+#Conexiones desde la LAN a Internet aceptadas.
+$I -A FORWARD -i $ILAN -o $INET -j ACCEPT
+#Necesitamos natear dado que las ip de la LAN son privadas.
+$I -t nat -A POSTROUTING -s $LAN -o $INET -j SNAT --to-source $IPNETLAN
+
+#Regla 5.
+#Visitantes consultan solo DNS a Internet.
+$I -A FORWARD -i $IVISIT -o $INET -p tcp --dport 53 -j ACCEPT
+$I -A FORWARD -i $IVISIT -o $INET -p udp --dport 53 -j ACCEPT
+#Nateamos
+$I -t nat -A POSTROUTING -s $VISIT -o $INET -j SNAT --to-source $IPNETVISIT

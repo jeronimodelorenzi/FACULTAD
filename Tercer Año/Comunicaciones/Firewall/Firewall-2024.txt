@@ -1,0 +1,49 @@
+I=/sbin/iptables
+DMZ=168.96.18.0/29
+WWW=168.96.18.2
+MAIL=168.96.18.3
+PROXY=168.96.18.4
+LAN=192.168.0.0/24
+IPNET=45.231.2.17
+ILAN=eth0
+IDMZ=eth1
+INET=eth2
+
+#Limpiamos las tablas y reglas por omisión.
+$I -F -t nat
+$I -F -t filter
+$I -P FORWARD DROP
+
+#Rechazamos cosas extrañas y aceptamos las conexiones ya establecidas.
+$I -A FORWARD -m state --state INVALID -j DROP
+$I -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+#Reglas LAN.
+$I -A FORWARD -s $LAN -i $ILAN -d $WWW -o $IDMZ -p tcp -m multiport --dports 53,80,443 -j ACCEPT 
+$I -A FORWARD -s $LAN -i $ILAN -d $WWW -o $IDMZ -p udp --dport 53 -j ACCEPT
+$I -A FORWARD -s $LAN -i $ILAN -d $MAIL -o $IDMZ -p tcp -m multiport --dports 25,587,465,995,993,53 -j ACCEPT
+$I -A FORWARD -s $LAN -i $ILAN -d $MAIL -o $IDMZ -p udp --dport 53 -j ACCEPT
+$I -A FORWARD -s $LAN -i $ILAN -d $PROXY -o $IDMZ -p tcp --dport 3128 -j ACCEPT
+
+$I -A FORWARD -s $LAN -i $ILAN -o $INET -p tcp -m multiport --dports 53,80,443 -j REJECT
+$I -A FORWARD -s $LAN -i $ILAN -o $INET -p udp --dport 53 -j REJECT
+$I -A FORWARD -s $LAN -i $ILAN -o $INET -j ACCEPT
+
+#Como desde la LAN partimos de una IP privada neteamos.
+$I -t nat -A POSTROUTING -s $LAN -o $INET -j SNAT --to-source $IPNET
+
+
+$I -A FORWARD -i $ILAN -o $IDMZ -j REJECT
+
+#Reglas DMZ.
+$I -A FORWARD -s $DMZ -i $IDMZ -o $ILAN -j REJECT
+$I -A FORWARD -s $DMZ -i $IDMZ -o $INET -j ACCEPT
+
+$I -A FORWARD -i $INET -d $WWW -o $IDMZ -p tcp -m multiport --dports 53,80,443 -j ACCEPT
+$I -A FORWARD -i $INET -d $WWW -o $IDMZ -p udp --dport 53 -j ACCEPT
+$I -A FORWARD -i $INET -d $MAIL -o $IDMZ -p tcp -m multiport --dports 53,25 -j ACCEPT
+$I -A FORWARD -i $INET -d $MAIL -o $IDMZ -p udp --dport 53 -j ACCEPT
+
+
+
+

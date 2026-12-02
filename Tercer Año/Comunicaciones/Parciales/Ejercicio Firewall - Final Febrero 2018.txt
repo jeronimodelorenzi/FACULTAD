@@ -1,0 +1,28 @@
+#Definiciones
+I=/sbin/iptables
+DNS1=200.220.0.2
+DNS2=133.223.121.40
+CORP=190.210.0.0/23
+
+#Reglas por omisión y limpiamos tabla filter.
+$I -F
+$I -P INPUT DROP
+$I -P OUTPUT DROP
+
+#Rechazamos cosas raras y aceptamos conexiones ya establecidas.
+for C in INPUT OUTPUT; do
+  $I -A $C -m state --state INVALID -j DROP
+  $I -A $C -m state --state ESTABLISHED,RELATED -j ACCEPT
+done
+
+#Acceso al servidor.
+$I -A INPUT -p tcp -m multiport --dports 80,443 -j ACCEPT
+$I -A INPUT -s $CORP -p tcp --dport 22 -j ACCEPT
+$I -A INPUT -p udp --dport 1194 -j ACCEPT
+
+#Acceso desde el servidor.
+$I -A OUTPUT -d $DNS1 -p udp --dport 53 -j ACCEPT
+$I -A OUTPUT -d $DNS1 -p tcp --dport 53 -j ACCEPT
+$I -A OUTPUT -d $DNS2 -p udp --dport 53 -j ACCEPT
+$I -A OUTPUT -d $DNS2 -p tcp --dport 53 -j ACCEPT
+$I -A OUTPUT -d $CORP -p tcp --dport 22 -j ACCEPT

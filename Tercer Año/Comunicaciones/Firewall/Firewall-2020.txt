@@ -1,0 +1,41 @@
+I=/sbin/iptables
+SRV=10.0.2.0/24
+DB=10.0.2.3
+DMZ=181.16.1.16/28
+WWW=181.16.1.18
+DNS=181.16.1.19
+LAN=10.0.1.0/24
+ADMIN=10.0.1.22
+IPNET=200.3.1.2
+ILAN=eth0
+ISRV=eth1
+IDMZ=eth2
+INET=eth3
+
+#Limpiamos tablas y reglas por omisión
+$I -F -t nat
+$I -F -t filter
+$I -P FORWARD DROP
+
+#Descartamos conexiones invalidas y aceptamos conexiones establecidas
+$I -A FORWARD -m state --state INVALID -j DROP
+$I -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+#Reglas LAN.
+$I -A FORWARD -i $ILAN -o $ISRV -j REJECT
+$I -A FORWARD -s $LAN -i $ILAN -j ACCEPT
+
+#Para ir a internet deben ser nateadas debido a que tenemos direcciones privadas.
+$I -t nat -A POSTROUTING -s $LAN -o $INET -j SNAT --to-source $IPNET
+
+#Reglas DMZ.
+$I -A FORWARD -i $IDMZ -o $INET -p tcp --dport 53 -j ACCEPT
+$I -A FORWARD -i $IDMZ -o $INET -p udp --dport 53 -j ACCEPT
+$I -A FORWARD -i $IDMZ -d $DB -o $ISRV -p tcp --dport 3306 -j ACCEPT
+
+#Reglas Internet.
+$I -A FORWARD -i $INET -d $WWW -o $IDMZ -p tcp -m multiport --dports 53,80,443 -j ACCEPT
+$I -A FORWARD -i $INET -d $WWW -o $IDMZ -p udp --dport 53 -j ACCEPT
+$I -A FORWARD -i $INET -d $DNS -o $IDMZ -p tcp --dport 53 -j ACCEPT
+$I -A FORWARD -i $INET -d $DNS -o $IDMZ -p udp --dport 53 -j ACCEPT
+

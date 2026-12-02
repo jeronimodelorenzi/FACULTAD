@@ -1,0 +1,70 @@
+			Maestro			Slave
+nestle.com		ns1.nestle.com		ns2.nestle.com
+nido.nestle.com		ns.nido.nestle.com		ns1.nestle.com
+70.200.200.in-addr.arpa            	ns.nido.nestle.com		ns2.nestle.com
+90.200.200.in-addr.arpa	ns.nido.nestle.com		ns2.nestle.com
+kelloggs.com		ns1.kelloggs.com		ns1.nestle.com
+
+
+Archivo named.conf para ns1.nestle.com
+
+zone "nestle.com" {
+  type master;
+  file "etc/bind/db.nestle";
+};
+
+zone "nido.nestle.com" {
+  type slave;
+  masters {200.200.70.31;};
+  file "etc/bind/db.nido.nestle";
+};
+
+zone "kelloggs.com" {
+  type slave;
+  masters {200.200.90.31;};
+  file "etc/bind/db.kelloggs";
+};
+
+Archivo named.conf para ns1.kelloggs.com
+
+zone "kelloggs.com" {
+  type master;
+  file "etc/bind/db.kelloggs";
+};
+
+Resolución directa para nido.nestle.com
+
+$TTL 1D
+$Origin nido.nestle.com.
+@ IN SOA ns admin (2026111801 5h 2h 3w 1h)
+     IN NS ns
+     IN NS ns1.nestle.com.
+     IN MX 10 mail
+     IN MX 20 ns1.nestle.com.
+
+ns IN A 200.200.70.31
+mail IN A 200.200.70.3
+
+Resolución inversa 70.200.200
+
+$TTL 1D
+$Origin 70.200.200.in-addr.arpa.
+@ IN SOA ns.nido.nestle.com. admin.ns.nido.nestle.com. (2026111801 5h 2h 3w 1h)
+     IN NS ns.nido.nestle.com.
+     IN NS ns2.nestle.com.
+
+3 IN PTR mail.nido.nestle.com.
+31 IN PTR ns.nido.nestle.com.
+66 IN PTR ns1.nestle.com.
+
+Resolución inversa 90.200.200
+
+$TTL 1D
+$Origin 90.200.200.in-addr.arpa.
+@ IN SOA ns.nido.nestle.com. admin.ns.nido.nestle.com. (2026111801 5h 2h 3w 1h)
+     IN NS ns.nido.nestle.com.
+     IN NS ns2.nestle.com.
+
+31 IN PTR ns1.kelloggs.com.
+66 IN PTR ns2.nestle.com.
+

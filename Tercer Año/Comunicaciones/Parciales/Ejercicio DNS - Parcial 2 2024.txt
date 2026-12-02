@@ -1,0 +1,88 @@
+EJERCICIO 2
+
+Archivo named.conf
+
+view "interna" {
+  match-clients {FDe4:8dba:82e1::/64;};
+  zone "matbarofex.com.ar" {
+    type master;
+    file "etc/bind/db.matbarofex.interna";
+  };
+
+  zone "0.0.0.0.1.e.2.8.a.b.d.8.4.e.D.F.ip6.arpa" {
+    type master;
+    file "etc/bind/rev.matbarofex.interna";
+  };
+
+  zone "primary.com.ar" {
+    type slave;
+    masters {FDe4:8fe6:82e1::6;};
+    file "etc/bind/db.primary.interna";
+  };
+};
+
+view "externa" {
+  match-clients {2001:db8:54fe::/64;};
+  zone "matbarofex.com.ar" {
+    type master;
+    file "etc/bind/db.matbarofex.externa";
+  };
+};
+
+Resolución directa de la vista interna
+
+$TTL 1D
+$Origin matbarofex.com.ar.
+@ IN SOA dns admin (2026111701 5h 15m 3w 2h)
+     IN NS dns
+     IN NS dns2.primary.com.ar.
+     IN MX 10 info
+
+dns IN AAAA FDe4:8dba:82e1::3
+www IN CNAME dns
+info IN AAAA FDe4:8dba:82e1::20
+
+EJERCICIO 3
+
+				Master				Slave
+rolex.com 			dns.rolex.com			ns.rolex.org
+perpetual-initiatives.rolex.com	dns.perpetual-initiatives.rolex.com	ns.rolex.org
+72.32.138.in-addr.arpa		dns.perpetual-initiatives.rolex.com          -
+
+Archivo named.conf dns.rolex.com
+zone "rolex.com" {
+  type master;
+  file "etc/bind/db.rolex";
+};
+
+Archivo named.conf dns.perpetual-initiatives.rolex.com
+
+zone "perpetual-initiatives.rolex.com" {
+  type master;
+  file "etc/bind/db.perpetual-initiatives.rolex";
+};
+
+zone "138.32.72.in-addr.arpa" {
+  type master;
+  file "etc/bind/rev.rolex";
+};
+
+Resolución directa para dns.rolex.com
+
+$TTL 1D
+$Origin rolex.com.
+@ IN SOA dns admin (2026111701 5h 2h 3w 1h)
+     IN NS dns
+     IN NS ns.rolex.org.
+     IN MX 10 email
+
+dns IN A 173.223.153.242
+www IN CNAME dns
+email IN A 64.233.180.108
+
+clasicos.watches IN A 173.223.153.241
+profesionales.watches IN A 173.223.153.240
+
+perpetual-initiatives IN NS dns.perpetual-initiatives.rolex.com.
+perpetual-initiatives IN NS ns.rolex.org.
+dns.perpetual-initiatives.rolex.com. IN A 173.223.153.142

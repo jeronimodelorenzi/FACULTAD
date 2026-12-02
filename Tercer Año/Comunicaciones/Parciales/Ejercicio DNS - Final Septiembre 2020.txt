@@ -1,0 +1,40 @@
+			Master 			Slave
+cargill.com		ns.cargill.com		-
+3.229.0.0/29                           	ns.cargill.com		-
+cargillargentina.com.ar	52.207.108.232		ns.cargill.com
+matl.cargill.com		dns.matl.cargill.com	dns2.cargill.com
+cargill.com.ar		179.190.44.30		dns.matl.cargill.com      
+
+named.conf de dns.matl.cargill.com
+
+zone "matl.cargill.com" {
+  type master;
+  file "etc/bind/db.matl.cargill.com";
+};
+
+zone "cargill.com.ar" {
+  type slave;
+  masters{179.190.44.30;};
+  file "etc/bind/db.cargill.com.ar";
+};
+
+Resolución directa de ns.cargill.com
+
+$TTL 1D
+$Origin cargill.com.
+@ IN SOA ns admin (20261117 5h 2h 15m 3w 1h)
+     IN NS ns
+     IN MX 10 info
+
+ns IN A 3.229.231.147
+www IN CNAME ns
+info IN A 3.229.231.146
+dns2 IN A 3.229.231.148
+
+matl IN NS dns.matl
+matl IN NS dns2
+dns.matl IN A 3.229.231.191
+
+trade IN MX 10 consult.trade
+consult.trade IN A 3.229.231.140
+comodity.trade IN A 3.229.231.143
